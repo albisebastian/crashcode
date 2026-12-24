@@ -22,9 +22,12 @@ Open **Private** on this computer and choose a passcode. Only a salted hash is s
 
 The passcode is checked on the server, so locked questions never reach the browser. Anyone who can open this folder can still read `server/bank/private.js`, so do not share the folder.
 
-## Host it on GitHub Pages
+## Host it online
 
-Pages has no server, so `npm run build:pages` makes a version that runs fully in the browser. Every push to `main` publishes it. Answers to the public rounds are inside that build, so a determined visitor could find them.
+`npm run build:pages` makes a version that runs fully in the browser, with no server. Answers to the public rounds are inside that build, so a determined visitor could find them.
+
+- **Vercel:** import the repository. `vercel.json` holds the settings, and every push to `main` publishes.
+- **GitHub Pages:** set Settings > Pages > Source to GitHub Actions, then run "Publish to GitHub Pages" from the Actions tab.
 
 The private questions (`server/bank/private.js`) are ignored by Git. To add them to the site, run `npm run seal`, choose a long passphrase, and commit `public/private.sealed.json`. That file is encrypted, but anyone can download it and try guesses, so the passphrase must be hard to guess.
 

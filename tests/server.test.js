@@ -52,6 +52,7 @@ test('bad requests are refused', async () => {
 });
 
 test('five wrong passcodes lock the door for a while', async () => {
+  await post('/api/private/setup', { passcode: 'test-code-1' }); // already set if the private test ran
   for (let i = 0; i < 5; i++) assert.equal((await post('/api/private/unlock', { passcode: 'nope' })).status, 401);
   assert.equal((await post('/api/private/unlock', { passcode: 'test-code-1' })).status, 429);
 });

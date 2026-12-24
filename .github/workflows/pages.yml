@@ -1,8 +1,6 @@
 name: Publish to GitHub Pages
 on:
-  push:
-    branches: [main]
-  workflow_dispatch:
+  workflow_dispatch: # start it from the Actions tab
 permissions:
   contents: read
   pages: write
