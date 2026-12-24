@@ -1,0 +1,8 @@
+node_modules
+dist
+dist-pages
+data
+.claude
+
+# Private questions: publish only the sealed copy (npm run seal)
+server/bank/private.js

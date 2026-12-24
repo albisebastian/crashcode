@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", Consolas, monospace;
+  --color-ink: #161616;
+  --color-soft: #525252;
+  --color-line: #d5d9e0;
+  --color-wash: #f3f6fb;
+  --color-blue: #0f62fe;
+  --color-deep: #0043ce;
+  --color-ok: #198038;
+  --color-okwash: #eaf7ee;
+  --color-bad: #da1e28;
+  --color-badwash: #fdeeee;
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
+  body {
+    /* paper grain, drawn once and tiled */
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.32 .5' numOctaves='4' seed='7' stitchTiles='stitch' result='n'/%3E%3CfeDiffuseLighting in='n' surfaceScale='.95' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='50' elevation='62'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='.36' intercept='.66'/%3E%3CfeFuncG type='linear' slope='.35' intercept='.671'/%3E%3CfeFuncB type='linear' slope='.3' intercept='.724'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23g)'/%3E%3C/svg%3E");
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-weight: 300;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    min-height: 100dvh;
+  }
+  h1, h2, h3 { font-weight: 300; line-height: 1.15; text-wrap: balance; }
+  h1 { font-size: clamp(2.25rem, 1.6rem + 2.8vw, 3.75rem); letter-spacing: -0.02em; }
+  h2 { font-size: 1.625rem; letter-spacing: -0.01em; }
+  h3 { font-size: 1.125rem; font-weight: 400; }
+  strong { font-weight: 500; }
+  button, summary, label { cursor: pointer; touch-action: manipulation; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--color-blue); outline-offset: 2px; }
+  ::selection { background: #d0e2ff; }
+  dialog { margin: auto; }
+  dialog::backdrop { background: rgb(22 22 22 / 0.45); }
+  sup { font-size: 0.68em; line-height: 0; }
+}
+
+@layer components {
+  .page { @apply mx-auto w-full max-w-[72rem] px-5 sm:px-8; }
+  .link { @apply text-blue underline decoration-1 underline-offset-4 hover:text-deep; }
+  .btn, .btn-blue, .btn-ink, .btn-line, .btn-text { @apply inline-flex min-h-12 items-center justify-center gap-2 px-5 font-normal transition-colors duration-150 select-none disabled:opacity-40; }
+  .btn-blue { @apply bg-blue text-white enabled:hover:bg-deep; }
+  .btn-ink { @apply bg-ink text-white enabled:hover:bg-[#393939]; }
+  .btn-line { @apply border border-ink bg-white enabled:hover:bg-wash; }
+  .btn-text { @apply px-3 text-blue enabled:hover:text-deep enabled:hover:bg-wash; }
+  .sheet { @apply border border-line bg-white; }
+
+  /* The bubble: the one round shape in the app, filled like a printed answer sheet */
+  .bubble { @apply relative grid size-8 shrink-0 place-items-center rounded-full border border-ink text-[0.9375rem] font-normal; }
+  .bubble::before { content: ""; @apply absolute -inset-px rounded-full bg-blue; transform: scale(0); transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+  .bubble > * { @apply relative; }
+  [data-state="picked"] > .bubble::before, [data-state="right"] > .bubble::before, [data-state="wrong"] > .bubble::before { transform: scale(1); }
+  [data-state="right"] > .bubble::before { @apply bg-ok; }
+  [data-state="wrong"] > .bubble::before { @apply bg-bad; }
+  [data-state="picked"] > .bubble, [data-state="right"] > .bubble, [data-state="wrong"] > .bubble { @apply border-transparent text-white; }
+
+  .opt { @apply flex min-h-14 w-full items-start gap-4 border border-line bg-white px-4 py-3 text-left transition-colors duration-150; }
+  .opt > .words { @apply min-w-0 flex-1 pt-0.5; }
+  .opt:enabled:hover { @apply border-ink; }
+  .opt[data-state="picked"] { @apply border-blue; box-shadow: inset 0 0 0 1px var(--color-blue); }
+  .opt[data-state="right"] { @apply border-ok bg-okwash; box-shadow: inset 0 0 0 1px var(--color-ok); }
+  .opt[data-state="wrong"] { @apply border-bad bg-badwash; box-shadow: inset 0 0 0 1px var(--color-bad); }
+
+  .dot { @apply size-3.5 rounded-full border border-[#8d95a3] transition-colors duration-200; }
+  .dot.picked { @apply border-blue bg-blue; }
+  .dot.right { @apply border-ok bg-ok; }
+  .dot.wrong { @apply border-bad bg-bad; }
+
+  .seg { @apply flex border border-ink bg-white; }
+  .seg label { @apply relative flex min-h-11 grow items-center justify-center px-2 text-center text-[0.9375rem] font-normal transition-colors duration-150; }
+  .seg label + label { @apply border-l border-ink; }
+  .seg label:hover { @apply bg-wash; }
+  .seg label:has(:checked) { @apply bg-ink text-white; }
+  .seg label:has(:focus-visible) { outline: 2px solid var(--color-blue); outline-offset: 2px; z-index: 1; }
+
+  /* On phones the setup docks to the bottom, unless the screen is too short for it */
+  .dock { @apply sticky bottom-0 z-10 lg:top-6 lg:bottom-auto; }
+  @media (max-height: 560px) { .dock { position: static; } }
+
+  .row { @apply flex cursor-pointer items-center gap-4 border-t border-line px-3 py-4 transition-colors duration-150 hover:bg-white; }
+  .row:has(:checked) { @apply bg-white; }
+  .row:has(:focus-visible) { outline: 2px solid var(--color-blue); outline-offset: -2px; }
+  .field { @apply min-h-12 w-full border-b-2 border-ink bg-wash px-4 font-mono outline-none focus:border-blue; }
+  .note { @apply border-l-2 border-bad bg-badwash px-4 py-3; }
+  .rich code { @apply bg-wash px-1 py-0.5 font-mono text-[0.9em] font-normal; box-decoration-break: clone; -webkit-box-decoration-break: clone; overflow-wrap: anywhere; }
+  .rich pre { @apply my-3 overflow-x-auto border border-line bg-wash p-4 font-mono text-[0.9375rem] leading-relaxed font-normal; }
+}
+
+.cm-editor { height: 100%; font-size: 0.9375rem; background: #fff; }
+.cm-editor .cm-scroller { font-family: var(--font-mono); line-height: 1.6; }
+.cm-editor.cm-focused { outline: 2px solid var(--color-blue); outline-offset: -2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
