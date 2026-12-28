@@ -22,6 +22,8 @@ export const go = (to, replace) => { if (replace) location.replace(`#/${to}`); e
 export const useRoute = () => useSyncExternalStore((f) => { addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, path).split('/');
 
 export const attempts = () => load('attempts', []);
+// Share of all questions answered correctly, such as '73.3'
+export const average = (list) => { const total = list.reduce((n, a) => n + a.total, 0); return total ? (list.reduce((n, a) => n + a.score, 0) / total * 100).toFixed(1) : '0.0'; };
 export const clock = (s) => { const t = Math.max(0, Math.round(s)), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), x = String(t % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
 export const MODE = { unseen: 'Unseen', seen: 'Seen' };
 

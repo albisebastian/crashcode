@@ -1,40 +1,49 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@fontsource/ibm-plex-sans/300.css';
-import '@fontsource/ibm-plex-sans/400.css';
-import '@fontsource/ibm-plex-sans/500.css';
+import { ChartColumn, CodeXml, House, Lock } from 'lucide-react';
+import '@fontsource-variable/archivo/wdth.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import './styles.css';
-import { useRoute } from './lib.js';
-import { Logo, Wait } from './ui.jsx';
+import { load, useRoute } from './lib.js';
+import { useSlider } from './motion.js';
+import { Wait } from './ui.jsx';
 import Home from './Home.jsx';
 import Round from './Round.jsx';
+import Welcome from './Welcome.jsx';
 import { Results, Score, Sheet } from './Results.jsx';
 
 const Coding = lazy(() => import('./Coding.jsx'));
 const Private = lazy(() => import('./Private.jsx'));
 
-const NAV = [['', 'Rounds'], ['code', 'Coding'], ['results', 'Results'], ['private', 'Private']];
+const NAV = [['', 'Home', House], ['code', 'Coding', CodeXml], ['results', 'Results', ChartColumn], ['private', 'Private', Lock]];
+
+function Nav({ here }) {
+  const ref = useRef(null);
+  useSlider(ref, 'a[aria-current]', here);
+  return (
+    <nav aria-label="Main" className="pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 flex justify-center sm:bottom-9">
+      <div ref={ref} className="nav bar-glass pointer-events-auto relative flex">
+        <span className="slider" aria-hidden="true" />
+        {NAV.map(([to, name, Icon]) => <a key={to} href={`#/${to}`} aria-current={here === to ? 'page' : undefined}><Icon size={21} strokeWidth={2} aria-hidden="true" />{name}</a>)}
+      </div>
+    </nav>
+  );
+}
 
 function App() {
   const [page, id] = useRoute();
   useEffect(() => { scrollTo(0, 0); }, [page, id]);
-  if (page === 'round') return <Round />;
-  const view = page === 'code' ? <Coding id={id} /> : page === 'private' ? <Private /> : page === 'results' ? <Results /> : page === 'score' ? <Score id={id} /> : page === 'sheet' ? <Sheet id={id} /> : <Home />;
-  const here = ['score', 'sheet'].includes(page) ? 'results' : page;
+  if (page === 'round') return <div className="shell"><Round /></div>;
+  if (page === 'welcome') return <div className="shell"><Welcome /></div>;
+  const view = page === 'code' ? <Coding id={id} /> : page === 'private' ? <Private /> : page === 'results' ? <Results /> : page === 'score' ? <Score key={id} id={id} /> : page === 'sheet' ? <Sheet key={id} id={id} /> : <Home />;
   return (
     <>
-      <header className="border-b border-line bg-white">
-        <div className="page flex h-16 items-center justify-between gap-3">
-          <Logo />
-          <nav aria-label="Main" className="flex h-full gap-4 sm:gap-7">
-            {NAV.map(([to, name]) => <a key={to} href={`#/${to}`} aria-current={here === to ? 'page' : undefined} className="flex items-center border-y-2 border-transparent font-normal text-soft transition-colors hover:text-ink aria-[current]:border-b-blue aria-[current]:text-ink">{name}</a>)}
-          </nav>
-        </div>
-      </header>
-      <main><Suspense fallback={<Wait />}>{view}</Suspense></main>
+      <main className="shell"><Suspense fallback={<Wait />}>{view}</Suspense></main>
+      <Nav here={['score', 'sheet'].includes(page) ? 'results' : page} />
     </>
   );
 }
 
+// First visit: show the welcome screen
+if (!load('hello') && !location.hash.replace(/^#\/?/, '')) location.replace('#/welcome');
 createRoot(document.getElementById('root')).render(<App />);
