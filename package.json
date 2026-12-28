@@ -8,6 +8,7 @@
     "build": "vite build",
     "build:pages": "vite build --mode pages",
     "seal": "node scripts/seal.js",
+    "seal:bank": "node scripts/seal-bank.js",
     "start": "node server/index.js",
     "phone": "node server/index.js --lan",
     "test": "node --test \"tests/*.test.js\""

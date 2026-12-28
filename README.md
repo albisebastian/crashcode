@@ -1,6 +1,6 @@
 # CrashCode
 
-Interview practice: timed unseen papers, seen rounds with instant marking, a coding round, and a private room.
+Interview practice: short lessons with topic practice and mock papers, timed unseen papers, seen rounds with instant marking, a coding round, and a private room.
 
 ## Run it
 
@@ -30,6 +30,14 @@ The passcode is checked on the server, so locked questions never reach the brows
 - **GitHub Pages:** set Settings > Pages > Source to GitHub Actions, then run "Publish to GitHub Pages" from the Actions tab.
 
 The private questions (`server/bank/private.js`) are ignored by Git. To add them to the site, run `npm run seal`, choose a long passphrase, and commit `public/private.sealed.json`. That file is encrypted, but anyone can download it and try guesses, so the passphrase must be hard to guess.
+
+## Study page
+
+Lessons are in `src/lessons.js` and `src/lessons-more.js`. Each one names the topics its practice button uses, and `npm test` checks that those topics have questions. The two fixed mock papers are in `server/bank/guide.js`.
+
+## Question bank
+
+`server/bank/question-bank.json` holds 1,050 questions that are not ours to publish, so Git ignores it. The site ships an encrypted copy, `public/bank.sealed.json`, which opens on the Study page with a code. After changing the bank, run `npm run seal:bank`. It makes a new code and saves it in `data/bank-code.txt`.
 
 ## Add questions
 

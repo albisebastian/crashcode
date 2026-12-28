@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ChartColumn, CodeXml, House, Lock } from 'lucide-react';
+import { BookOpenText, ChartColumn, CodeXml, House, Lock } from 'lucide-react';
 import '@fontsource-variable/archivo/wdth.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import './styles.css';
@@ -9,13 +9,14 @@ import { useSlider } from './motion.js';
 import { Wait } from './ui.jsx';
 import Home from './Home.jsx';
 import Round from './Round.jsx';
+import Study from './Study.jsx';
 import Welcome from './Welcome.jsx';
 import { Results, Score, Sheet } from './Results.jsx';
 
 const Coding = lazy(() => import('./Coding.jsx'));
 const Private = lazy(() => import('./Private.jsx'));
 
-const NAV = [['', 'Home', House], ['code', 'Coding', CodeXml], ['results', 'Results', ChartColumn], ['private', 'Private', Lock]];
+const NAV = [['', 'Home', House], ['study', 'Study', BookOpenText], ['code', 'Coding', CodeXml], ['results', 'Results', ChartColumn], ['private', 'Private', Lock]];
 
 function Nav({ here }) {
   const ref = useRef(null);
@@ -35,7 +36,7 @@ function App() {
   useEffect(() => { scrollTo(0, 0); }, [page, id]);
   if (page === 'round') return <div className="shell"><Round /></div>;
   if (page === 'welcome') return <div className="shell"><Welcome /></div>;
-  const view = page === 'code' ? <Coding id={id} /> : page === 'private' ? <Private /> : page === 'results' ? <Results /> : page === 'score' ? <Score key={id} id={id} /> : page === 'sheet' ? <Sheet key={id} id={id} /> : <Home />;
+  const view = page === 'study' ? <Study id={id} /> : page === 'code' ? <Coding id={id} /> : page === 'private' ? <Private /> : page === 'results' ? <Results /> : page === 'score' ? <Score key={id} id={id} /> : page === 'sheet' ? <Sheet key={id} id={id} /> : <Home />;
   return (
     <>
       <main className="shell"><Suspense fallback={<Wait />}>{view}</Suspense></main>

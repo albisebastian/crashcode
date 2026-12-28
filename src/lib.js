@@ -32,11 +32,12 @@ export const heldQuestions = (ids) => (held && held.map((q) => q.id).join() === 
 export const hold = (qs) => { held = qs; };
 
 export async function startRound(params, label) {
-  const avoid = attempts().filter((a) => a.track === params.track).flatMap((a) => a.ids).filter((x) => x.includes('.s.')).slice(0, 40);
+  const track = params.mock ? `mock${params.mock}` : params.paper ? `paper-${params.paper}` : params.lesson ? `study-${params.lesson}` : params.track;
+  const avoid = attempts().filter((a) => a.track === track).flatMap((a) => a.ids).filter((x) => x.includes('.s.')).slice(0, 100);
   const r = await api('round', { ...params, avoid });
   hold(r.questions);
   const now = Date.now();
-  save('round', { mode: params.mode || 'unseen', track: params.mock ? `mock${params.mock}` : params.track, label, ids: r.ids, choices: {}, flags: [], at: 0, started: now, deadline: r.minutes ? now + r.minutes * 60_000 : null });
+  save('round', { mode: params.mode || 'unseen', track, label, ids: r.ids, choices: {}, flags: [], at: 0, started: now, deadline: r.minutes ? now + r.minutes * 60_000 : null });
   go('round');
 }
 

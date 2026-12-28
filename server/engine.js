@@ -8,6 +8,7 @@ import dsa from './bank/dsa.js';
 import ml from './bank/ml.js';
 import design from './bank/design.js';
 import hr from './bank/hr.js';
+import guide from './bank/guide.js';
 
 const GEN_CAP = 20;
 export const LEVELS = { b: 'basic', i: 'intermediate', a: 'advanced' };
@@ -24,6 +25,7 @@ export const TRACKS = {
   maths: { name: 'Engineering maths', about: 'Linear algebra, probability, Boolean algebra', like: 'ML research and core engineering screens', minutes: 22, gens: MATH },
   design: { name: 'System design', about: 'Caching, scaling, queues, consistency', like: 'Amazon, Uber, Netflix design rounds', minutes: 14, items: design },
   hr: { name: 'HR and behavioural', about: 'STAR answers, conflict, ownership, offers', like: 'Amazon leadership principles, campus HR rounds', minutes: 12, items: hr },
+  guide: { name: 'Guide paper', items: guide, paper: true }, // only used by the fixed mock papers below
 };
 
 // Private banks are added only once they are unlocked (or on the server, where the passcode guards them).
@@ -35,10 +37,26 @@ export function addPrivate({ bluLogic, bluMaths, briefing }) {
 }
 export function dropPrivate() { privateInfo = null; delete TRACKS['blu-logic']; delete TRACKS['blu-maths']; }
 
+// The question bank is added once it is unlocked in the browser, or when its file sits next to the server.
+export const BANK_NAMES = {
+  'bank-quant': ['Question bank: aptitude', 'Every quantitative topic', 20],
+  'bank-logical': ['Question bank: logic', 'Series, coding, relations, syllogisms', 18],
+  'bank-analytical': ['Question bank: analytical', 'Puzzles, data sufficiency, cubes', 20],
+  'bank-critical': ['Question bank: critical thinking', 'Assumptions, actions, flaws', 15],
+  'bank-computer': ['Question bank: computer basics', 'Hardware, networks, databases, security', 12],
+  'bank-programming': ['Question bank: programming', 'Output of Python, C and Java', 16],
+  'bank-detail': ['Question bank: attention to detail', 'Codes, records and totals', 15],
+};
+export const hasBank = () => Object.hasOwn(TRACKS, 'bank-quant');
+export const isBank = (qid) => String(qid).startsWith('bank-');
+export function addBank(data) {
+  for (const [key, [name, about, minutes]] of Object.entries(BANK_NAMES)) TRACKS[key] = { name, about, minutes, like: 'campus hiring tests', items: data[key] };
+}
+
 // Fair random integer from 0 to max - 1, in Node and in browsers
 const randomInt = (max) => { const top = Math.floor(2 ** 32 / max) * max, x = new Uint32Array(1); do globalThis.crypto.getRandomValues(x); while (x[0] >= top); return x[0] % max; };
 
-export const describe = (secret) => Object.keys(TRACKS).filter((k) => !!TRACKS[k].secret === secret).map((key) => {
+export const describe = (secret) => Object.keys(TRACKS).filter((k) => !!TRACKS[k].secret === secret && !TRACKS[k].paper).map((key) => {
   const t = TRACKS[key];
   return { key, name: t.name, about: t.about, like: t.like, minutes: t.minutes, available: Object.fromEntries(['mixed', ...Object.values(LEVELS)].map((l) => [l, available(key, l)])) };
 });
@@ -76,9 +94,11 @@ export const hide = ({ answer, why, ...rest }) => rest;
 
 const deck = { shuffle: (l) => { const o = [...l]; for (let i = o.length - 1; i > 0; i--) { const j = randomInt(i + 1); [o[i], o[j]] = [o[j], o[i]]; } return o; } };
 
-function draw(track, level, count, avoid = new Set()) {
+const fits = (level, topics) => (x) => (level === 'mixed' || LEVELS[x[0]] === level) && (!topics || topics.includes(x[1]));
+
+function draw(track, level, count, avoid = new Set(), topics) {
   const t = TRACKS[track];
-  const match = (x) => level === 'mixed' || LEVELS[x[0]] === level;
+  const match = fits(level, topics);
   let fixed = (t.items || []).map((x, i) => [x, id(track, 's', i)]).filter(([x]) => match(x)).map(([, q]) => q);
   fixed = deck.shuffle(fixed);
   fixed = [...fixed.filter((q) => !avoid.has(q)), ...fixed.filter((q) => avoid.has(q))];
@@ -92,14 +112,14 @@ function draw(track, level, count, avoid = new Set()) {
   return deck.shuffle(out);
 }
 
-export function available(track, level) {
-  const t = TRACKS[track], has = (l) => (l || []).filter((x) => level === 'mixed' || LEVELS[x[0]] === level).length;
+export function available(track, level, topics) {
+  const t = TRACKS[track], has = (l) => (l || []).filter(fits(level, topics)).length;
   return has(t.gens) ? GEN_CAP : Math.min(GEN_CAP, has(t.items));
 }
 
 // Unseen papers climb from basic to advanced. Seen rounds use the chosen level and count.
 export function makeRound({ mode, track, level = 'mixed', count = 10, avoid = [] }) {
-  if (!Object.hasOwn(TRACKS, track)) return null;
+  if (!Object.hasOwn(TRACKS, track) || TRACKS[track].paper) return null;
   const skip = new Set(Array.isArray(avoid) ? avoid.slice(0, 200) : []);
   if (mode === 'unseen') return { ids: ['basic', 'intermediate', 'advanced'].flatMap((l) => draw(track, l, 5, skip)), minutes: TRACKS[track].minutes };
   if (level !== 'mixed' && !Object.values(LEVELS).includes(level)) return null;
@@ -114,3 +134,32 @@ export function makeMock(round) {
     : [...draw('blu-logic', 'advanced', 11), ...draw('logical', 'advanced', 9)];
   return round === 1 ? { ids, minutes: 100 } : { ids: deck.shuffle(ids), minutes: 30 };
 }
+
+// Practice for one lesson: about half from the question bank when it is open, the rest from the lesson's own topics.
+const fromBank = (level, count, topics, skip = new Set(), keys = Object.keys(BANK_NAMES)) => {
+  if (!hasBank()) return [];
+  const all = deck.shuffle(keys.flatMap((k) => TRACKS[k].items.map((x, i) => [x, id(k, 's', i)]).filter(([x]) => fits(level, topics)(x)).map(([, q]) => q)));
+  return [...all.filter((q) => !skip.has(q)), ...all.filter((q) => skip.has(q))].slice(0, count);
+};
+const strings = (l) => (Array.isArray(l) && l.length ? l.filter((x) => typeof x === 'string').slice(0, 20) : null);
+export function makeLesson({ track, topics, bank, avoid }) {
+  const own = strings(topics), extra = strings(bank), skip = new Set(Array.isArray(avoid) ? avoid.slice(0, 200) : []), count = 10;
+  if (own && (!Object.hasOwn(TRACKS, track) || TRACKS[track].paper || TRACKS[track].secret)) return null;
+  const banked = extra ? fromBank('mixed', count, extra, skip) : [], left = own ? available(track, 'mixed', own) : 0;
+  const mine = own ? draw(track, 'mixed', Math.min(left, Math.max(count - banked.length, Math.floor(count / 2))), skip, own) : [];
+  const ids = deck.shuffle([...mine, ...banked.slice(0, count - mine.length)]);
+  return ids.length ? { ids, minutes: null } : null;
+}
+// Up to half of a mock section comes from the question bank when it is open.
+const SISTERS = { logical: ['bank-logical', 'bank-analytical'], aptitude: ['bank-quant'] };
+const section = (track, level, count) => { const b = fromBank(level, Math.floor(count / 2), null, new Set(), SISTERS[track]); return [...b, ...draw(track, level, count - b.length)]; };
+
+// Public mock papers for the Study page. The first two are fixed, the others are new every time.
+const fixed = (from, to) => Array.from({ length: to - from }, (_, i) => id('guide', 's', from + i));
+const PAPERS = {
+  starter: { minutes: 50, ids: () => fixed(0, 25) },
+  puzzles: { minutes: 30, ids: () => fixed(25, 37) },
+  long: { minutes: 100, ids: () => [...section('logical', 'basic', 8), ...section('aptitude', 'basic', 6), ...section('logical', 'intermediate', 10), ...section('aptitude', 'intermediate', 8), ...section('logical', 'advanced', 4), ...section('aptitude', 'advanced', 4)] },
+  sprint: { minutes: 30, ids: () => [...section('logical', 'intermediate', 6), ...section('logical', 'advanced', 14)] },
+};
+export const makePaper = (name) => (typeof name === 'string' && Object.hasOwn(PAPERS, name) ? { ids: PAPERS[name].ids(), minutes: PAPERS[name].minutes } : null);

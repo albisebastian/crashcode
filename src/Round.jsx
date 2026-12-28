@@ -148,12 +148,12 @@ export default function Round() {
           <p className="text-center text-[0.875rem] text-soft">Keys: A to D to answer, arrows to move</p>
         </aside>
       </div>
-      <Dialog open={ask === 'finish'} onClose={() => setAsk('')} label="Finish round">
+      <Dialog open={ask === 'finish'} onClose={() => setAsk((a) => (a === 'finish' ? '' : a))} label="Finish round">
         <h2>Finish now?</h2>
         <p className="mt-2 text-soft">{total - answered} {total - answered === 1 ? 'question has' : 'questions have'} no answer yet. {total - answered === 1 ? 'It' : 'They'} will score zero.</p>
         <div className="mt-6 grid gap-2.5"><button className="btn-ink" onClick={finish}>Finish round</button><button className="btn-plain" onClick={() => setAsk('')}>Keep going</button></div>
       </Dialog>
-      <Dialog open={ask === 'sheet'} onClose={() => setAsk('')} label="Answer sheet">
+      <Dialog open={ask === 'sheet'} onClose={() => setAsk((a) => (a === 'sheet' ? '' : a))} label="Answer sheet">
         <div className="mb-4 flex items-center justify-between"><h2>{answered} of {total} answered</h2><button className="round" onClick={() => setAsk('')} aria-label="Close"><X size={20} /></button></div>
         <BubbleSheet count={total} state={state} current={at} flags={round.flags} onPick={move} />
         <button className="btn-ink mt-5 w-full" onClick={tryFinish} disabled={busy}>Finish round</button>

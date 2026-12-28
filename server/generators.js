@@ -187,6 +187,64 @@ function knights(r) {
   }
 }
 
+// Five people on five floors. Clues are added until one arrangement is left, then spare clues are dropped.
+function floors(r) {
+  const who = r.shuffle(NAMES).slice(0, 5), all = perms(who), real = r.shuffle(who), at = (p, x) => p.indexOf(x) + 1;
+  const pool = [];
+  for (const x of who) {
+    const even = at(real, x) % 2 === 0;
+    pool.push([`${x} lives on an ${even ? 'even' : 'odd'}-numbered floor.`, (p) => (at(p, x) % 2 === 0) === even]);
+    for (const y of who) {
+      const d = at(real, x) - at(real, y);
+      if (d === 1) pool.push([`${x} lives immediately above ${y}.`, (p) => at(p, x) - at(p, y) === 1]);
+      if (d > 1) pool.push([`${x} lives somewhere above ${y}.`, (p) => at(p, x) > at(p, y)]);
+      if (d === 2) pool.push([`Exactly one floor separates ${x} and ${y}.`, (p) => Math.abs(at(p, x) - at(p, y)) === 2]);
+    }
+  }
+  const left = (cl) => all.filter((p) => cl.every(([, ok]) => ok(p)));
+  let clues = [];
+  for (const c of r.shuffle(pool)) { if (left(clues).length === 1) break; if (left([...clues, c]).length < left(clues).length) clues.push(c); }
+  for (const c of [...clues]) { const rest = clues.filter((x) => x !== c); if (left(rest).length === 1) clues = rest; }
+  const f = r.int(1, 5), a = real[f - 1];
+  return { q: `${[...who].sort().join(', ')} live on five floors, one on each. Floor 1 is the lowest.\n${clues.map(([t]) => `• ${t}`).join('\n')}\nWho lives on floor ${f}?`, a, w: r.shuffle(who.filter((x) => x !== a)).slice(0, 3), e: `Only one order fits every clue. From floor 1 up: ${real.join(', ')}.` };
+}
+
+const KIN = {
+  father: { father: 'Paternal grandfather', mother: 'Maternal grandfather', brother: 'Father', sister: 'Father' },
+  mother: { father: 'Paternal grandmother', mother: 'Maternal grandmother', brother: 'Mother', sister: 'Mother' },
+  brother: { father: 'Paternal uncle', mother: 'Maternal uncle', brother: 'Brother', sister: 'Brother' },
+  sister: { father: 'Paternal aunt', mother: 'Maternal aunt', brother: 'Sister', sister: 'Sister' },
+};
+function kin(r) {
+  const rel = Object.keys(KIN), sign = r.shuffle(['+', '−', '×', '÷']), x = r.pick(rel), y = r.pick(rel), a = KIN[x][y];
+  const s = (k) => sign[rel.indexOf(k)], every = [...new Set(rel.flatMap((k) => Object.values(KIN[k])))];
+  return { q: `${rel.map((k) => `P ${s(k)} Q means P is the ${k} of Q.`).join('\n')}\nBrothers and sisters share both parents. In A ${s(x)} B ${s(y)} C, what is A to C?`, a, w: r.shuffle(every.filter((v) => v !== a)).slice(0, 3), e: `A is the ${x} of B, and B is the ${y} of C. So A is C's ${a.toLowerCase()}.` };
+}
+
+const FORMS = [
+  ['All A are B. All B are C.', 'All A are C', ['All C are A', 'All B are A', 'No A are C'], 'A sits inside B, and B sits inside C. So A sits inside C.'],
+  ['All A are B. No B are C.', 'No A are C', ['Some A are C', 'All C are A', 'All B are A'], 'A sits inside B, and B never touches C. So A cannot touch C.'],
+  ['Some A are B. All B are C.', 'Some A are C', ['All A are C', 'No A are C', 'All C are A'], 'The A that are also B must be inside C. The other A may or may not be.'],
+  ['Some A are B. No B are C.', 'Some A are not C', ['No A are C', 'All A are B', 'All C are A'], 'The A that are also B cannot be C. The other A are unknown.'],
+  ['All A are B. Some B are C.', 'Nothing certain links A and C', ['Some A are C', 'No A are C', 'All C are A'], 'The B that are C may lie completely outside A, so you cannot be sure either way.'],
+];
+function syllogism(r) {
+  const [x, y, z] = r.shuffle(['pens', 'lamps', 'keys', 'chairs', 'cups', 'maps', 'coins', 'clocks']), [given, a, w, e] = r.pick(FORMS);
+  const say = (t) => t.replace(/\b[ABC]\b/g, (m) => ({ A: x, B: y, C: z })[m]);
+  return { q: `Treat these as true: ${say(given)}\nWhich conclusion must follow?`, a: say(a), w: w.map(say), e: `Call them A (${x}), B (${y}) and C (${z}). ${e}` };
+}
+
+function coding(r) {
+  const [w, x] = r.shuffle(['LOGIC', 'BRAIN', 'TABLE', 'CLOUD', 'STONE', 'GRAPH', 'MOUSE', 'PLANT', 'CHAIR', 'WATER', 'LIGHT']);
+  const move = (s, f) => [...s].map((ch, i) => letter(f(ch.charCodeAt(0) - 65, i))).join('');
+  const flip = (v) => 25 - v, grow = (v, i) => v + i + 1, flat = (v) => v + 1;
+  const [f, others, e] = r.pick([
+    [flip, [(v) => 26 - v, (v) => 24 - v, flat], 'Each letter is swapped for its opposite: A with Z, B with Y. The two positions always add to 27.'],
+    [grow, [flat, (v, i) => v + i, (v, i) => v + i + 2], 'The shift grows: +1 for the first letter, +2 for the second, +3 for the third, and so on.'],
+  ]);
+  return { q: `If ${w} is written as ${move(w, f)}, how is ${x} written?`, a: move(x, f), w: others.map((g) => move(x, g)), e };
+}
+
 export const LOG = [
   ['b', 'Number series', (r) => {
     const a = r.int(2, 12), d = r.int(2, 6), s = [a]; for (let i = 0; i < 5; i++) s.push(s[i] + d + i * 2);
@@ -248,6 +306,11 @@ export const LOG = [
     const a = r.int(3, 5), b = r.int(3, 5), x = r.int(1, a - 1), y = r.int(1, b - 1), all = C(a + b, a), thru = C(x + y, x) * C(a + b - x - y, a - x);
     return { q: `On a grid you move only right or up, from (0, 0) to (${a}, ${b}). The point (${x}, ${y}) is blocked. How many routes are there?`, ...opts(r, all - thru, [all, thru, all - C(x + y, x)]), e: `All routes: C(${a + b},${a}) = ${all}. Routes through the blocked point: ${C(x + y, x)} × ${C(a + b - x - y, a - x)} = ${thru}. Subtract to get ${all - thru}.` };
   }],
+  // Add new types at the end: saved questions refer to them by position.
+  ['i', 'Letter coding', coding],
+  ['i', 'Blood relations', kin],
+  ['i', 'Syllogism', syllogism],
+  ['a', 'Floor puzzle', floors],
 ];
 
 const mat = (m) => '`[' + m.map((x) => `[${x.join(', ')}]`).join(', ') + ']`';

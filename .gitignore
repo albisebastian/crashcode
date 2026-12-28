@@ -5,3 +5,6 @@ data
 
 # Private questions: publish only the sealed copy (npm run seal)
 server/bank/private.js
+
+# Question bank: only the sealed copy is published
+server/bank/question-bank.json

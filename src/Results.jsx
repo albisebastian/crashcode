@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, ClipboardList, Minus, RotateCcw, Trash2, X } from 'lucide-react';
+import { BookOpenText, Check, ClipboardList, Minus, RotateCcw, Trash2, X } from 'lucide-react';
 import { api, attempts, average, clock, go, MODE, save } from './lib.js';
 import { calm, useEnter } from './motion.js';
 import { subject } from './subjects.js';
@@ -14,13 +14,13 @@ export function Score({ id }) {
   const a = attempts().find((x) => x.id === id), ref = useRef(null);
   useEnter(ref);
   if (!a) return <Missing />;
-  const wrong = a.total - a.score - a.skipped;
+  const wrong = a.total - a.score - a.skipped, study = /^(paper|study)-/.test(a.track);
   return (
     <div ref={ref} className="page">
       <Head title={a.label} back="#/results" sub={`${MODE[a.mode]} round`} />
       <div className="mx-auto mt-6 grid max-w-4xl items-start gap-4 lg:grid-cols-2 lg:gap-6">
         <Ticket className="from-right" label="Your score" chip={`${clock(a.seconds)} taken`} note={<Trend dark>{[`${percent(a)}%`, 'correct']}</Trend>}
-          actions={<><a href={`#/sheet/${a.id}`}><ClipboardList size={20} aria-hidden="true" />Answer sheet</a><a href={/^(mock|blu-)/.test(a.track) ? '#/private' : '#/'}><RotateCcw size={19} aria-hidden="true" />New round</a></>}>
+          actions={<><a href={`#/sheet/${a.id}`}><ClipboardList size={20} aria-hidden="true" />Answer sheet</a><a href={/^(mock|blu-)/.test(a.track) ? '#/private' : study ? '#/study' : '#/'}>{study ? <BookOpenText size={19} aria-hidden="true" /> : <RotateCcw size={19} aria-hidden="true" />}{study ? 'Study' : 'New round'}</a></>}>
           <Num main={a.score} rest={`/${a.total}`} className="text-[6.5rem]" />
         </Ticket>
         <section className="card rise p-5 sm:p-6" aria-labelledby="levels">

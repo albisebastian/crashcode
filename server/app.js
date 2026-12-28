@@ -2,10 +2,12 @@ import { createServer } from 'node:http';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
 import { brotliCompressSync, gzipSync, constants } from 'node:zlib';
-import { addPrivate, build, describe, gradeAll, hide, isSecret, makeMock, makeRound, privateInfo } from './engine.js';
+import { addBank, addPrivate, build, describe, gradeAll, hasBank, hide, isSecret, makeLesson, makeMock, makePaper, makeRound, privateInfo } from './engine.js';
 
 // The private bank is not in the public repository, so a fresh clone runs without it.
 if (existsSync(new URL('./bank/private.js', import.meta.url))) addPrivate(await import('./bank/private.js'));
+const bankFile = new URL('./bank/question-bank.json', import.meta.url);
+if (existsSync(bankFile)) addBank(JSON.parse(readFileSync(bankFile, 'utf8')));
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.woff': 'font/woff', '.wasm': 'application/wasm', '.zip': 'application/zip' };
 const SQUASH = new Set(['.html', '.js', '.mjs', '.css', '.svg', '.json', '.webmanifest', '.wasm']);
@@ -45,12 +47,12 @@ export function createApp({ auth, dist, pyodide }) {
   };
 
   const api = {
-    'GET /api/home': (req) => ({ tracks: describe(false), private: { configured: auth.configured(), unlocked: open(req), canSetup: onThisComputer(req) } }),
+    'GET /api/home': (req) => ({ tracks: describe(false), bank: hasBank() ? 'open' : 'none', private: { configured: auth.configured(), unlocked: open(req), canSetup: onThisComputer(req) } }),
     'GET /api/private': (req) => { if (!open(req) || !privateInfo) throw Object.assign(new Error('Locked'), { status: 401 }); return { briefing: privateInfo, tracks: describe(true) }; },
     'POST /api/round': (req, b) => {
       const secret = b.mock || isSecret(b.track);
       if (secret && (!open(req) || !privateInfo)) throw Object.assign(new Error('This round is locked.'), { status: 401 });
-      const round = b.mock ? ([1, 2].includes(b.mock) ? makeMock(b.mock) : null) : makeRound(b);
+      const round = b.mock ? ([1, 2].includes(b.mock) ? makeMock(b.mock) : null) : b.paper ? makePaper(b.paper) : b.lesson ? makeLesson(b) : makeRound(b);
       if (!round) throw Object.assign(new Error('Unknown round'), { status: 400 });
       return { ...round, questions: questions(req, round.ids).map(hide) };
     },

@@ -96,7 +96,7 @@
   .seg.dark .slider { background: #fff; }
 
   .bar-glass { @apply rounded-full p-1; background: rgb(222 222 227 / 0.78); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 10px 30px rgb(30 38 60 / 0.16), inset 0 0 0 1px rgb(255 255 255 / 0.75); }
-  .nav a { @apply relative flex h-15 w-[4.75rem] flex-col items-center justify-center gap-1 rounded-full text-[0.8125rem] leading-none font-medium transition-colors duration-200 sm:w-24; }
+  .nav a { @apply relative flex h-15 w-[min(4.75rem,calc((100vw-2rem)/5))] flex-col items-center justify-center gap-1 rounded-full text-[0.8125rem] leading-none font-medium transition-colors duration-200 sm:w-24; }
   .nav a[aria-current] { @apply text-white; }
 
   .letter { @apply grid size-11 shrink-0 place-items-center rounded-full bg-wash text-[1.0625rem] font-semibold; transition: background-color 0.2s, color 0.2s; }
